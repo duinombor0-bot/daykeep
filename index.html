@@ -1,93 +1,98 @@
-
 <!doctype html>
 <html lang="en">
-<head>link rel="manifest" href="manifest.json">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#3157d5">
+<meta name="theme-color" content="#2563eb">
+<meta name="description" content="Simple personal reminders">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
 <title>DAYKEEP</title>
 <style>
-:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#18223a;background:#f4f6fb}
-*{box-sizing:border-box}body{margin:0}header{background:#3157d5;color:white;padding:24px 18px 28px;border-radius:0 0 24px 24px}
-h1{margin:0;font-size:28px}header p{margin:5px 0 0;color:#e3e9ff}
-main{max-width:650px;margin:auto;padding:16px}
-.card{background:white;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #1b2b5010}
-h2{font-size:18px;margin:0 0 12px}
-label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
-input,select,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #d8deeb;background:white;color:#18223a}
-button{border:0;background:#3157d5;color:white;font-weight:700;margin-top:12px}
-button.secondary{background:#edf1ff;color:#2949b6}button.danger{background:#fff0f0;color:#a22}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.item{border:1px solid #e5e9f2;border-radius:12px;padding:12px;margin:9px 0}
-.item strong{display:block;font-size:16px}.meta{color:#64708a;font-size:13px;margin-top:4px}
-.actions{display:flex;gap:8px}.actions button{font-size:13px;padding:9px;margin-top:10px}
-.empty{color:#71809a;text-align:center;padding:18px}
-small{color:#66728a;line-height:1.5;display:block}
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172033;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:650px;margin:auto;padding:18px}
+header{background:#2563eb;color:white;padding:22px;border-radius:18px;margin:8px 0 18px}
+h1{margin:0;font-size:28px}header p{margin:6px 0 0;opacity:.9}
+.panel{background:white;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 12px #14213d0d}
+label{display:block;font-weight:600;margin:10px 0 5px}
+input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #ccd5e2;border-radius:10px;background:white}
+button{border:0;background:#2563eb;color:white;font-weight:650;margin-top:12px}
+button.secondary{background:#e8eefb;color:#1d3e85}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{border:1px solid #e3e8f0;border-radius:12px;padding:12px;margin:10px 0}
+.item.done{opacity:.6}.item.done .name{text-decoration:line-through}
+.meta{font-size:13px;color:#637087;margin-top:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto;flex:1;padding:9px;font-size:14px}
+.small{font-size:13px;color:#637087}.empty{color:#637087;text-align:center;padding:18px}
 </style>
 </head>
 <body>
-<header><h1>DAYKEEP</h1><p>Your life, organised.</p></header>
-<main>
-<section class="card">
+<div class="wrap">
+<header><h1>DAYKEEP</h1><p>Your simple daily reminder organiser</p></header>
+<section class="panel">
 <h2>Add a reminder</h2>
-<label for="name">What do you need to remember?</label>
-<input id="name" maxlength="80" placeholder="e.g. Pay electricity bill">
-<div class="grid">
-<div><label for="kind">Type</label><select id="kind"><option>Task</option><option>Birthday</option><option>Bill</option><option>Appointment</option><option>Medicine</option><option>Other</option></select></div>
-<div><label for="when">Date and time</label><input id="when" type="datetime-local"></div>
+<form id="form">
+<label for="title">What do you need to remember?</label>
+<input id="title" required maxlength="90" placeholder="e.g. Pay electricity bill">
+<div class="row">
+<div><label for="category">Category</label><select id="category"><option>Task</option><option>Birthday</option><option>Bill</option><option>Appointment</option><option>Medicine</option><option>Other</option></select></div>
+<div><label for="when">Date and time</label><input id="when" type="datetime-local" required></div>
 </div>
-<button id="save">Add reminder</button>
-<small>Your reminders are saved on this device in this browser.</small>
+<button type="submit">Add reminder</button>
+</form>
+<button class="secondary" id="notify">Enable notifications</button>
+<p class="small">Notifications can appear while this app is open. Scheduled alerts are not guaranteed when the app is closed.</p>
 </section>
-<section class="card">
+<section class="panel">
 <h2>Upcoming reminders</h2>
-<div id="list" class="empty">No reminders yet. Add your first one above.</div>
+<div id="list"></div>
 </section>
-<section class="card">
-<h2>Notifications</h2>
-<button class="secondary" id="notify">Turn on notifications</button>
-<small>Notifications can be checked while DAYKEEP is open. Reliable alerts when the app is closed need a hosted app and background notification setup.</small>
-</section>
-</main>
+<p class="small">Your reminders are saved on this device in this browser.</p>
+</div>
 <script>
+const KEY='daykeep-reminders-v1';
+let reminders=[];
+try{reminders=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){reminders=[]}
 const $=id=>document.getElementById(id);
-let reminders=JSON.parse(localStorage.getItem('daykeep-reminders')||'[]');
-const saveData=()=>localStorage.setItem('daykeep-reminders',JSON.stringify(reminders));
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(reminders));render()}
+function fmt(v){return new Date(v).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}
 function render(){
- const list=$('list');
- if(!reminders.length){list.className='empty';list.textContent='No reminders yet. Add your first one above.';return}
- list.className='';
- reminders.sort((a,b)=>a.when.localeCompare(b.when));
- list.innerHTML=reminders.map(r=>`<div class="item">
- <strong>${esc(r.name)} ${r.done?'✓':''}</strong>
- <div class="meta">${esc(r.kind)} · ${new Date(r.when).toLocaleString()}</div>
- <div class="actions">
- <button class="secondary" onclick="toggleDone('${r.id}')">${r.done?'Undo':'Done'}</button>
- <button class="secondary" onclick="snooze('${r.id}')">Snooze 1 hour</button>
- <button class="danger" onclick="removeItem('${r.id}')">Delete</button>
- </div></div>`).join('');
+ const list=$('list'); list.innerHTML='';
+ const sorted=[...reminders].sort((a,b)=>new Date(a.when)-new Date(b.when));
+ if(!sorted.length){list.innerHTML='<div class="empty">No reminders yet. Add your first one above.</div>';return}
+ sorted.forEach(r=>{
+  const el=document.createElement('div');el.className='item'+(r.done?' done':'');
+  const name=document.createElement('div');name.className='name';name.textContent=r.title;
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=r.category+' • '+fmt(r.when);
+  const actions=document.createElement('div');actions.className='actions';
+  const done=document.createElement('button');done.className='secondary';done.textContent=r.done?'Undo':'Done';done.onclick=()=>{r.done=!r.done;save()};
+  const snooze=document.createElement('button');snooze.className='secondary';snooze.textContent='Snooze 1 hour';snooze.onclick=()=>{r.when=new Date(new Date(r.when).getTime()+3600000).toISOString().slice(0,16);save()};
+  const del=document.createElement('button');del.className='secondary';del.textContent='Delete';del.onclick=()=>{reminders=reminders.filter(x=>x.id!==r.id);save()};
+  actions.append(done,snooze,del);el.append(name,meta,actions);list.append(el);
+ });
 }
-$('save').onclick=()=>{
- const name=$('name').value.trim(), when=$('when').value;
- if(!name||!when){alert('Please enter a reminder and date/time.');return}
- reminders.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,kind:$('kind').value,when,done:false});
- saveData();render();$('name').value='';$('when').value='';
-};
-window.toggleDone=id=>{const r=reminders.find(x=>x.id===id);r.done=!r.done;saveData();render()};
-window.removeItem=id=>{reminders=reminders.filter(x=>x.id!==id);saveData();render()};
-window.snooze=id=>{const r=reminders.find(x=>x.id===id);r.when=new Date(new Date(r.when).getTime()+3600000).toISOString().slice(0,16);saveData();render()};
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ reminders.push({id:Date.now().toString(),title:$('title').value.trim(),category:$('category').value,when:$('when').value,done:false,notified:false});
+ save();e.target.reset();
+});
 $('notify').onclick=async()=>{
- if(!('Notification' in window)){alert('Notifications are not supported in this browser.');return}
- const p=await Notification.requestPermission();
- if(p==='granted'){new Notification('DAYKEEP',{body:'Notifications are enabled while the app is open.'});alert('Test notification sent.')}
- else alert('Notifications were not enabled.');
+ if(!('Notification' in window)){alert('Notifications are not supported by this browser.');return}
+ const permission=await Notification.requestPermission();
+ alert(permission==='granted'?'Notifications enabled. Keep DAYKEEP open for due-time alerts.':'Notification permission was not granted.');
 };
-setInterval(()=>{
+function checkDue(){
  if(!('Notification' in window)||Notification.permission!=='granted')return;
  const now=Date.now();
- reminders.forEach(r=>{if(!r.done&&!r.alerted&&new Date(r.when).getTime()<=now){new Notification('DAYKEEP reminder',{body:r.name});r.alerted=true;saveData()}});
-},60000);
-render();
+ reminders.forEach(r=>{
+  if(!r.done&&!r.notified&&new Date(r.when).getTime()<=now){
+   new Notification('DAYKEEP reminder',{body:r.title});
+   r.notified=true;localStorage.setItem(KEY,JSON.stringify(reminders));
+  }
+ });
+}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}))}
+render();checkDue();setInterval(checkDue,30000);
 </script>
-</body></html>
+</body>
+</html>
